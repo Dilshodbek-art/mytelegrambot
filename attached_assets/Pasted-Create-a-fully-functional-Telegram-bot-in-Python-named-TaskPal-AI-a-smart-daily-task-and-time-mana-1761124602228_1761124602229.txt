@@ -1,0 +1,56 @@
+Create a fully functional Telegram bot in Python named TaskPal AI — a smart daily task and time management assistant.
+🧩 Core Features
+Add Task
+Users can add tasks with optional due date/time.
+Support categories like 🏋️ Health, 💼 Work, 🎓 Study, 🧘 Personal.
+Tasks stored per user (use Replit DB or JSON).
+View Tasks (My Tasks)
+Displays all tasks in a clean table format with ✅/❌ icons.
+Inline buttons beside each task: “✅ Done” and “🗑 Delete”.
+Option to clear completed tasks.
+Reminders System
+Bot reminds users automatically when it’s time.
+Supports multiple reminders and repeating ones (daily/weekly/custom).
+Inline buttons on reminders: “✅ Done” or “⏰ Snooze 10 min”.
+JobQueue or asyncio scheduler should run in background (so Reserved VM required).
+Daily Summary
+At 21:00 every day, bot sends:
+“You completed X of Y tasks today 👏 Keep going!”
+Weekly Planner
+Users can add and view their weekly plan (Monday–Sunday).
+Display in a neat table format.
+Pomodoro Focus Timer
+Start a 25-minute focus timer with /focus.
+After 25 minutes, bot sends: “⏰ Time’s up! Take a 5-min break ☕.”
+Option for custom duration too.
+Motivational Quotes
+Once daily, send a motivational quote or message like
+“Small progress is still progress 💪.”
+Quotes can be from a list or fetched via API.
+Multilingual Support (Uzbek 🇺🇿, Russian 🇷🇺, English 🇬🇧)
+/language command lets users choose language.
+Save user language preference in DB.
+All texts and buttons appear in selected language.
+Help and Onboarding
+/start sends a friendly welcome message and menu.
+/help explains all commands clearly.
+Use emojis and spacing for a friendly feel.
+Admin Analytics (via ADMIN_TELEGRAM_ID)
+Store each user’s ID when they start the bot.
+/users command (admin only) shows how many users are active.
+💡 Enhancements
+Use InlineKeyboardMarkup for a clean menu layout (2x2 grid style).
+Add /menu command to re-open main keyboard.
+Smooth, compact messages (avoid clutter).
+Persistent DB (so tasks and settings aren’t lost on restart).
+Add good error handling and logs for reminders.
+⚙️ Technical Notes
+Use python-telegram-bot (v20+).
+Store secrets in environment variables:
+BOT_TOKEN
+ADMIN_TELEGRAM_ID
+Use background worker mode (since it runs reminders).
+Run polling mode, not webhooks.
+Use Replit DB for persistence.
+🪄 Goal
+A clean, stable, Telegram productivity bot that helps users organize daily life, stay motivated, and manage tasks easily — in multiple languages — with a premium, comfortable UX.

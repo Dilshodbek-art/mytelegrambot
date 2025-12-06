@@ -1,0 +1,27 @@
+{
+  "7566319435": [
+    {
+      "id": 1,
+      "amount": "55",
+      "category": "other",
+      "description": "Н",
+      "date": "10/25/2025"
+    },
+    {
+      "id": 2,
+      "amount": "2",
+      "category": "other",
+      "description": "Оо",
+      "date": "10/25/2025"
+    }
+  ],
+  "1127124504": [
+    {
+      "id": 1,
+      "amount": "50",
+      "category": "food",
+      "description": "smsj",
+      "date": "25.10.2025"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+import json
+import os
+from datetime import datetime, timedelta
+from apscheduler.schedulers.background import BackgroundScheduler
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import (
+    ApplicationBuilder, CommandHandler, CallbackQueryHandler,
+    ContextTypes, MessageHandler, filters, ConversationHandler
+)
+
+BOT_TOKEN = "8023041073:AAH3Dh6slh0FRd3QaGuUoRLOGvgcw9aIn8A"  # replace with your bot token
+
+TASKS_FILE = "tasks.json"
+scheduler = BackgroundScheduler()
+scheduler.start()
+
+# --- Load/save helpers ---
+def load_tasks():
+    if os.path.exists(TASKS_FILE):
+        with open(TASKS_FILE, "r") as f:
+            return json.load(f)
+    return {}
+
+def save_tasks(tasks):
+    with open(TASKS_FILE, "w") as f:
+        json.dump(tasks, f, indent=2)
+
+# --- Core Bot Logic ---
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    keyboard = [
+        [InlineKeyboardButton("➕ Add Task", callback_data="add")],
+        [InlineKeyboardButton("📋 View Tasks", callback_data="list")],
+        [InlineKeyboardButton("❌ Delete Task", callback_data="delete")]
+    ]
+    markup = InlineKeyboardMarkup(keyboard)
+    await update.message.reply_text("👋 Welcome to TimePal!\n\nI can help you manage your daily tasks and remind you on time!", reply_markup=markup)
+
+# --- Add Task Flow ---
+ADD_TASK_DESC, ADD_TASK_TIME = range(2)
+
+async def add_task_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("📝 Send me the task description:")
+    return ADD_TASK_DESC
+
+async def add_task_desc(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["new_task"] = {"desc": update.message.text}
+    await update.message.reply_text("⏰ Now send me the time (HH:MM, 24-hour format):")
+    return ADD_TASK_TIME
+
+async def add_task_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    time_str = update.message.text.strip()
+    try:
+        task_time = datetime.strptime(time_str, "%H:%M").time()
+    except ValueError:
+        await update.message.reply_text("❌ Invalid time format! Try again (e.g., 14:30)")
+        return ADD_TASK_TIME
+
+    user_id = str(update.message.from_user.id)
+    tasks = load_tasks()
+    user_tasks = tasks.get(user_id, [])
+
+    task_data = context.user_data["new_task"]
+    task_data["time"] = time_str
+    user_tasks.append(task_data)
+    tasks[user_id] = user_tasks
+    save_tasks(tasks)
+
+    await update.message.reply_text(f"✅ Task added: {task_data['desc']} at {task_data['time']}")
+    schedule_reminder(context, user_id, task_data['desc'], time_str)
+
+    return ConversationHandler.END
+
+def schedule_reminder(context, user_id, desc, time_str):
+    now = datetime.now()
+    reminder_time = datetime.strptime(time_str, "%H:%M").replace(
+        year=now.year, month=now.month, day=now.day
+    )
+    if reminder_time < now:
+        reminder_time += timedelta(days=1)
+
+    scheduler.add_job(
+        send_reminder,
+        "date",
+        run_date=reminder_time,
+        args=[context, user_id, desc, time_str]
+    )
+
+async def send_reminder(context, user_id, desc, time_str):
+    try:
+        await context.bot.send_message(
+            chat_id=int(user_id),
+            text=f"⏰ Reminder!\nIt's {time_str} — time to *{desc}*.",
+            parse_mode="Markdown"
+        )
+    except Exception as e:
+        print(f"Failed to send reminder: {e}")
+
+# --- List & Delete Tasks ---
+async def list_tasks(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = str(update.message.from_user.id)
+    tasks = load_tasks().get(user_id, [])
+    if not tasks:
+        await update.message.reply_text("🕊 No tasks yet. Use /add to create one.")
+        return
+    message = "\n".join([f"🕒 {t['time']} — {t['desc']}" for t in tasks])
+    await update.message.reply_text(f"📋 Your tasks:\n\n{message}")
+
+async def delete_task(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = str(update.message.from_user.id)
+    tasks = load_tasks().get(user_id, [])
+    if not tasks:
+        await update.message.reply_text("No tasks to delete.")
+        return
+
+    keyboard = [[InlineKeyboardButton(f"{t['time']} — {t['desc']}", callback_data=f"del_{i}")]
+                for i, t in enumerate(tasks)]
+    await update.message.reply_text("Select a task to delete:", reply_markup=InlineKeyboardMarkup(keyboard))
+
+async def handle_delete_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    user_id = str(query.from_user.id)
+    tasks = load_tasks()
+    index = int(query.data.split("_")[1])
+    if user_id in tasks and index < len(tasks[user_id]):
+        removed = tasks[user_id].pop(index)
+        save_tasks(tasks)
+        await query.message.reply_text(f"🗑 Deleted task: {removed['desc']} at {removed['time']}")
+    else:
+        await query.message.reply_text("❌ Could not delete task.")
+
+# --- Button Handler ---
+async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    data = query.data
+
+    fake_update = update
+    fake_update.message = query.message
+
+    if data == "add":
+        await add_task_start(fake_update, context)
+    elif data == "list":
+        await list_tasks(fake_update, context)
+    elif data == "delete":
+        await delete_task(fake_update, context)
+
+# --- Main Setup ---
+def main():
+    app = ApplicationBuilder().token(BOT_TOKEN).build()
+
+    conv_handler = ConversationHandler(
+        entry_points=[CommandHandler("add", add_task_start)],
+        states={
+            ADD_TASK_DESC: [MessageHandler(filters.TEXT & ~filters.COMMAND, add_task_desc)],
+            ADD_TASK_TIME: [MessageHandler(filters.TEXT & ~filters.COMMAND, add_task_time)],
+        },
+        fallbacks=[],
+    )
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("list", list_tasks))
+    app.add_handler(CommandHandler("delete", delete_task))
+    app.add_handler(CallbackQueryHandler(button_handler))
+    app.add_handler(CallbackQueryHandler(handle_delete_callback, pattern="^del_"))
+    app.add_handler(conv_handler)
+
+    print("✅ TimePal Bot is running...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()

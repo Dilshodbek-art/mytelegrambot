@@ -1,0 +1,76 @@
+Build a Telegram bot in Python called TaskMate AI — a smart multilingual productivity assistant that helps users manage tasks, reminders, motivation, and daily focus.
+💬 Languages
+Support Uzbek 🇺🇿, Russian 🇷🇺, and English 🇬🇧
+On /start, ask the user to select language (buttons)
+Save user’s choice in a file like users.json
+All future messages, buttons, and commands should display in the chosen language
+🧭 Main Features
+Task Management
+/add – Add new task (ask description → ask time HH:MM → confirm)
+/tasks – View all tasks with inline buttons to delete or mark done
+/delete – Delete specific task
+/clear – Delete all tasks
+/cancel – Cancel current action
+Reminders
+When task is created, use context.job_queue.run_once() to schedule reminder
+Reminders should also reload after restart (load from tasks.json)
+Support recurring reminders like “every day at 07:00”
+Add “Remind me again in 10 minutes ⏰” button when reminder fires
+Daily Summary & Motivation
+Every morning (08:00) send message:
+“Good morning! Here are your tasks for today ☀️”
+Every evening (21:00) send message:
+“You completed X of Y tasks today! Keep going 💪”
+Include motivational quotes in user’s language
+Weekly Planner
+/week command → show all tasks grouped by weekday
+Use inline buttons to move between days
+/export → export weekly tasks to a .txt or .pdf file
+Productivity Stats
+Track completed tasks and streaks in users.json
+/profile command → show:
+total tasks completed
+current streak days
+weekly completion rate
+Gamification
+Users earn XP for completed tasks (e.g. +10 XP each)
+Level up every 100 XP (show rank like “Focused Learner”, “Productivity Hero”)
+Motivation & Tips
+/motivate command → sends random motivational quote in user’s language
+Rotate quotes daily from a quotes.json file
+Calendar & Export
+Option to download all tasks in .ics (calendar) or .txt format
+Optional inline calendar for date selection when adding tasks
+Smart Suggestions
+When user adds multiple tasks, suggest best time gaps:
+“You have 2 free hours between 14:00–16:00 — want to schedule study time?”
+Optional: Suggest task ideas based on goals like “I want to improve English”
+Notifications & UI
+Show a clean inline keyboard:
+📝 Add Task
+📋 View Tasks
+📆 Weekly Plan
+💪 Motivation
+👤 Profile
+Use python-telegram-bot==21.x with async/await syntax
+Add menu bar commands for all main functions
+Print “✅ TaskMate AI is running…” when bot starts
+💾 Data Storage
+tasks.json: stores tasks per user:
+{
+  "123456789": [
+    {"desc": "Study English", "time": "14:30", "repeat": "daily", "done": false}
+  ]
+}
+users.json: stores language, XP, and streak info
+Load tasks & reminders from JSON on startup
+🧩 Libraries
+python-telegram-bot==21.x
+asyncio, datetime, json, os, random
+💡 Requirements
+Fully asynchronous code
+Multilingual message dictionary
+Error-safe JSON reading/writing
+Works 24/7 without crashing
+Uses job queue for reminders and daily summaries
+Print "✅ TaskMate AI is running..." when launched.
